@@ -6,4 +6,4 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "sa-esign-db"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "a2c73e2c-9df1-410c-8799-265b7694fde2"
