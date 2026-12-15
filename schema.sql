@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT);
+CREATE TABLE IF NOT EXISTS agreements(id TEXT PRIMARY KEY,token TEXT UNIQUE,brand TEXT,template TEXT,client_name TEXT,client_phone TEXT,client_email TEXT,fields TEXT,body TEXT,status TEXT,otp_hash TEXT,otp_verified INTEGER DEFAULT 0,created_at TEXT,expires_at TEXT,viewed_at TEXT,signed_at TEXT,signer_name TEXT,signature TEXT,audit TEXT,doc_hash TEXT);
