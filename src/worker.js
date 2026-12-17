@@ -60,7 +60,7 @@ async function getSetting(db,k){const r=await db.prepare(`SELECT v FROM settings
 async function setSetting(db,k,v){await db.prepare(`INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k,v).run();}
 function cookie(req,name){const c=req.headers.get("cookie")||"";const m=c.match(new RegExp(name+"=([^;]+)"));return m?m[1]:null;}
 async function isAdmin(req,db){const s=cookie(req,"sa_admin");if(!s)return false;const h=await getSetting(db,"admin_session_hash");return h&&await sha(s)===h;}
-function page(title,brand,inner){const b=BRANDS[brand]||BRANDS.travel;return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | ${esc(b.name)}</title><style>
+function page(title,brand,inner,desc){const b=BRANDS[brand]||BRANDS.travel;const d=desc||`Sign your agreement securely online with ${b.name}. Use the personal signing link sent to you, or contact us on WhatsApp for help.`;return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="${esc(d)}"><meta property="og:title" content="${esc(title)} | ${esc(b.name)}"><meta property="og:description" content="${esc(d)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><title>${esc(title)} | ${esc(b.name)}</title><style>
 *{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f4f6f8;color:#17202a}header{background:${b.color};color:#fff;padding:16px 20px}header b{font-size:20px}header span{display:block;font-size:13px;opacity:.85}
 main{max-width:760px;margin:20px auto;padding:0 14px 40px}.card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,.08);margin-bottom:16px}
 h1{font-size:24px;margin:0 0 8px}h2{font-size:18px}.muted{color:#5b6b7a;font-size:14px}label{display:block;font-weight:600;margin:14px 0 6px}
@@ -69,7 +69,7 @@ button:disabled{opacity:.45}.ghost{background:#e2e8f0;color:#17202a}.danger{back
 .agreement{line-height:1.65;font-size:16px}.agreement p{margin:0 0 14px}canvas{width:100%;height:180px;border:2px dashed #94a3b8;border-radius:12px;touch-action:none;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.badge{padding:2px 9px;border-radius:99px;background:#e2e8f0;font-size:12px;font-weight:700}
 footer{text-align:center;color:#64748b;font-size:13px;padding:20px}@media print{header,footer,.noprint{display:none}body{background:#fff}.card{box-shadow:none}}</style></head>
-<body><header><b>${esc(b.name)}</b><span>Secure electronic signature</span></header><main>${inner}</main><footer>${esc(b.name)} · <a href="${b.site}">${esc(b.site.replace("https://",""))}</a></footer></body></html>`;}
+<body><header><b>${esc(b.name)}</b><span>Secure electronic signature</span></header><main>${inner}</main><footer>${esc(b.name)} · <a href="${b.site}">${esc(b.site.replace("https://",""))}</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://wa.me/923214331638" target="_blank" rel="noopener">WhatsApp help</a></footer></body></html>`;}
 
 function renderBody(tpl,fields){return tpl.body.map(p=>p.replace(/\{(\w+)\}/g,(_,k)=>fields[k]||"—"));}
 async function handle(req,env){
@@ -228,7 +228,27 @@ async function handle(req,env){
       const bytes=await doc.save();const aEl=document.createElement('a');aEl.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));aEl.download='signed-agreement.pdf';aEl.click();}
       </script>`));
   }
-  if(path==="/"||path==="/health")return html(page("SA E-Sign","travel",`<div class="card"><h1>SA E-Sign</h1><p>Secure electronic agreements for ${esc(BRANDS.travel.name)} and ${esc(BRANDS.tech.name)}.</p><p class="muted">Clients: please use the personal signing link sent to you on WhatsApp.</p><p><a href="/admin">Admin login</a></p></div>`));
+  if(path==="/privacy"&&req.method==="GET")return html(page("Privacy","travel",`<div class="card"><h1>Privacy</h1>
+    <p>This signing service is used by ${esc(BRANDS.travel.name)} and ${esc(BRANDS.tech.name)} to send agreements to clients and keep a record of signing.</p>
+    <h2>What we collect</h2><p>Your name, WhatsApp number, email if provided, the agreement details shown to you, your typed name and drawn signature, and a signing record that may include the date and time, IP address, device/browser information, verification-code status and a document hash.</p>
+    <p>Please do not enter CNIC, passport, card or password details in this service; they are not requested here.</p>
+    <h2>How it is used</h2><p>We use this information to prepare and send your agreement, record that it was viewed and signed, provide a signed copy, and manage the service you booked. We do not sell this information.</p>
+    <h2>Your signing link</h2><p>Your personal signing link is private. Please do not share it, or any verification code sent to you, with anyone else.</p>
+    <h2>Questions</h2><p>To ask about your information or a signed copy, contact us on <a href="https://wa.me/923214331638" target="_blank" rel="noopener">WhatsApp</a>. Some records may need to be kept as business or legal records.</p>
+    <p><a href="/">Home</a> · <a href="/terms">Terms</a></p></div>`,"How SA E-Sign handles client agreement and electronic signature information."));
+  if(path==="/terms"&&req.method==="GET")return html(page("Terms","travel",`<div class="card"><h1>Terms</h1>
+    <p>By using a personal signing link from ${esc(BRANDS.travel.name)} or ${esc(BRANDS.tech.name)}, you agree to the following.</p>
+    <h2>Before you sign</h2><p>Please read the full agreement first. Only sign if the names, amounts, dates and other details are correct. Type your full name accurately and keep your signing link and any verification code private.</p>
+    <h2>Signing record</h2><p>When you sign, we record your typed name, drawn signature, the agreement text, and signing details such as date and time, IP address and device/browser information. A signed copy is then available from the link shown after signing.</p>
+    <h2>Honest legal note</h2><p>This service records electronic agreement acceptance. We do not claim that every signed record is automatically legally binding in every place or situation; enforceability can depend on the applicable law and the circumstances. This page is not legal advice.</p>
+    <h2>Agreement terms</h2><p>The agreement you sign contains the terms for your specific service. If anything is unclear or incorrect, do not sign yet; contact us first on <a href="https://wa.me/923214331638" target="_blank" rel="noopener">WhatsApp</a>.</p>
+    <p><a href="/">Home</a> · <a href="/privacy">Privacy</a></p></div>`,"Terms for using SA E-Sign personal agreement signing links."));
+  if(path==="/"||path==="/health")return html(page("SA E-Sign","travel",`<div class="card"><h1>Sign your agreement securely, in about two minutes</h1>
+    <p>Electronic agreements for ${esc(BRANDS.travel.name)} and ${esc(BRANDS.tech.name)}.</p>
+    <p class="muted">Clients: please open the personal signing link sent to you on WhatsApp, read the agreement fully, type your full name, draw your signature, and submit. You will then be able to view and download your signed copy.</p>
+    <p><a class="btn" href="https://wa.me/923214331638?text=${encodeURIComponent("Assalam o Alaikum, I need help with signing my agreement.")}" target="_blank" rel="noopener">Get help on WhatsApp</a></p>
+    <p class="muted">This service records your electronic signature and agreement details. We do not claim that every signed record is automatically legally binding in every place or situation; enforceability can depend on the applicable law and the circumstances. This is not legal advice.</p>
+    <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div>`,"Sign your agreement securely, in about two minutes, with SA Travel & Visa Consultancy and SA Tech Services."));
   return html(page("Not found","travel",`<div class="card"><h1>Page not found</h1></div>`),404);
 }
 export default { fetch(req,env){ return handle(req,env).catch(e=>json({error:"Server error: "+e.message},500)); } };
